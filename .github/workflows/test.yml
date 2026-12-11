@@ -1,0 +1,18 @@
+name: test
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Frontmatter valido
+        run: |
+          head -1 SKILL.md | grep -qx -- '---'
+          grep -q '^name: "brainstorming-progetto"$' SKILL.md
+          grep -q '^description: ".\+"$' SKILL.md
+      - name: Distribuzione allineata al sorgente
+        run: diff SKILL.md dist/SKILL.single.md
