@@ -1,68 +1,63 @@
 # brainstorming-progetto
 
-Skill per Claude: fa lavorare **più modelli** (Claude, Codex, Gemini, ChatGPT) sull'avvio di un progetto e restituisce
-**un piano solo** e **un prompt solo**, pronto da eseguire.
+Skill per Claude: una **tavola rotonda moderata**. La chat principale fa il moderatore, convoca 3-5 agenti con ruoli
+diversi (stesso provider, modelli diversi), gira a ciascuno le risposte **integrali** degli altri per più giri e alla fine
+riporta cosa è emerso: consenso, dissensi, chi ha cambiato idea e perché, piano d'azione.
 
-Proposte indipendenti, critica incrociata, poi una sintesi che **taglia**: ogni giro di revisione tende ad aggiungere,
-il brainstorming esiste per fermarsi.
-
-## Esempio d'uso
-
-La skill è nata mentre definivo come far collaborare più modelli nei miei progetti.
-Puoi provarla con un caso semplice: un registro di idee in Markdown in cui ritrovare
-le idee per tema. Dopo aver [installato la skill](#installazione), apri la cartella
-del progetto in Claude Code e incolla il prompt qui sotto.
-
-### Prompt da copiare
-
-```text
-Usa la skill brainstorming-progetto per progettare un registro di idee in Markdown.
-Ho un’ora. Prima scrivi il brief e chiedimi di approvarlo.
-Raccogli proposte indipendenti dai modelli disponibili e fai un giro di critica.
-Dammi un piano minimo, le idee da rimandare e un unico prompt di esecuzione.
-Come prima prova voglio salvare tre idee e ritrovarne una per tema.
-```
+## Perché una tavola rotonda
+Chiedere a più modelli e poi fare la media dà quattro liste simili. Il valore arriva quando i partecipanti **si leggono e si
+rispondono**: lo scettico smonta una stima, l'esperto ritira un numero non verificato, il pragmatico trasforma il consenso
+in un calendario. Il moderatore non partecipa: passa i testi senza riassumerli e porta al tavolo i fatti verificati.
 
 ## Il flusso
 
 ```mermaid
 flowchart TD
-    B["Fase 0 · brief<br/>problema, vincoli, risorse reali, cosa non si vuole"] --> P
-    subgraph P["Fase 1 · proposte indipendenti, ognuno vede solo il brief"]
-        direction LR
-        C["Claude"]
-        X["Codex<br/>codex exec"]
-        G["Gemini<br/>gemini -p"]
-        H["ChatGPT<br/>incollato a mano"]
-    end
-    P --> K["Fase 2 · critica incrociata<br/>un solo giro: errori, cosa togliere"]
-    K --> S["Fase 3 · sintesi<br/>fatti verificati, tagli espliciti, MVP a fasi"]
-    S --> D["Fase 4 · decisione dell'utente"]
-    D --> E["Fase 5 · un unico prompt di esecuzione"]
+    Q["Fase 0 · inquadramento<br/>obiettivo, vincoli, risorse reali, divieti"] --> T["Fase 1 · tavolo<br/>esperto · pragmatico · scettico · +ruoli del tema"]
+    T --> A["Fase 2 · apertura<br/>risposte indipendenti, in parallelo"]
+    A --> C["Fase 3 · confronto (max 3 giri)<br/>ognuno riceve le risposte integrali degli altri"]
+    C -->|note del moderatore:<br/>fatti verificati, domande sulle divergenze| C
+    C --> R["Fase 4 · resoconto<br/>consenso, dissensi, piano, max 3 decisioni"]
+    R -->|fatti nuovi dall'utente| X["giro extra con gli stessi agenti"]
+    X --> R
 ```
 
-## Le quattro regole
+## Esempio reale
 
-1. **Proposte indipendenti prima, critica dopo**: chi vede subito la prima proposta la ricalca.
-2. **Solo risorse reali**: strumenti che non hai non entrano nel piano.
-3. **Budget di complessità**: ogni aggiunta sostituisce qualcosa o si giustifica per l'MVP.
-4. **Al massimo due giri, poi si esegue.**
+> *"Voglio vendere il mio libro appena pubblicato in self su Amazon, budget zero: piano e copie in 12 mesi."*
+
+Tavolo: esperto KDP (modello forte), marketer organico, scettico, pragmatico (modelli leggeri). Apertura + 2 giri, 12 chiamate.
+
+| | Prudente | Realistico | Ottimistico |
+|---|---|---|---|
+| Stime al giro di apertura | 25-60 | 80-250 | 300-900 |
+| Stime all'ultimo giro | 40 | 110-130 | 350-400 |
+
+Cosa ha spostato le posizioni: il moderatore ha verificato che il Kindle Countdown esiste solo su .com e .co.uk, che le
+traduzioni AI vanno dichiarate a KDP e che quell'estate non c'erano Mondiali; l'esperto ha ritirato la stima di
+"500-2.000 download per promo"; lo scettico ha costretto il marketer a dimezzare i contenuti realistici in 5 ore a
+settimana. Quando l'utente ha detto che il canale principale non esisteva più, un giro extra ha riallineato stime e calendario.
+
+## Come si ingaggiano gli agenti
+1. Subagenti dell'harness (es. tool Agent con `model` in Claude Code), ripresi tra un giro e l'altro.
+2. CLI headless: `claude -p --model <modello> "<prompt>"`.
+3. Opzionali, con l'ok dell'utente: `codex exec`, `gemini -p`, o un'app di chat esterna in cui incollare il prompt.
+
+Sopra le 15 chiamate la skill chiede conferma prima di partire.
 
 ## File prodotti
 
 ```text
-brainstorming/2026-12-11-personal-os/
-├── 00-brief.md
-├── 01-claude.md  01-codex.md  01-gemini.md  01-chatgpt.md
-├── 02-claude.md  02-codex.md  …
-├── 03-sintesi.md
-└── 04-prompt.md
+brainstorming/2026-12-18-vendite-libro/
+├── 00-domanda.md
+├── 01-tavolo.md          ruoli, modelli, id degli agenti
+├── giro-1-<ruolo>.md …   apertura e confronti
+└── 99-resoconto.md
 ```
 
-Chi riprende il lavoro con un'altra AI legge la cartella e sa a che punto si è.
-
-**Costo.** Ogni partecipante esterno consuma la propria quota: due chiamate (proposta e critica) per modello.
-Senza Codex o Gemini installati il brainstorming gira con i partecipanti disponibili e lo dichiara.
+## Variante progetto / architettura
+Per progetti software, dopo la decisione dell'utente la skill scrive un unico prompt di esecuzione (`04-prompt.md`)
+per un agente di coding, con vincoli, criteri di completamento e primo test reale.
 
 ## Installazione
 
@@ -76,6 +71,7 @@ mkdir -p ~/.claude/skills && ln -s ~/brainstorming-progetto ~/.claude/skills/bra
 
 ## File
 - `SKILL.md` — le istruzioni della skill.
-- `dist/SKILL.single.md` — la stessa skill in un file solo, per caricarla su Claude (app e web).
+- `dist/SKILL.single.md` — la stessa skill in un file solo, per Claude (app e web); la CI controlla che sia identico.
+- `CHANGELOG.md` — le versioni.
 
 Licenza MIT, vedi [`LICENSE`](LICENSE).
